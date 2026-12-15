@@ -1,0 +1,184 @@
+\documentclass[10pt,letterpaper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1.8cm,top=1.5cm,bottom=1.6cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[spanish,ruled,linesnumbered,vlined]{algorithm2e}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage[font=small,labelfont=bf,skip=3pt]{caption}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+% ---- Ajustar estos datos antes de entregar --------------------------------
+\newcommand{\curso}{Minería de Datos}
+\newcommand{\repourl}{https://github.com/USUARIO/arbol-decision}
+% -------------------------------------------------------------------------
+
+\renewcommand{\figurename}{Figura}
+\renewcommand{\tablename}{Tabla}
+\renewcommand{\refname}{Referencias bibliográficas}
+\titleformat{\section}{\normalsize\bfseries\color{MidnightBlue}}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{6pt}{2pt}
+\setlist{nosep,leftmargin=1.2em}
+\setlength{\parskip}{2pt}
+\setlength{\parindent}{0pt}
+\sloppy
+\SetAlFnt{\small}
+\SetKwFunction{Crecer}{Crecer}
+\SetKwFunction{MejorDiv}{MejorDivisión}
+\SetKwProg{Fn}{función}{}{}
+\SetKwIF{If}{ElseIf}{Else}{si}{entonces}{sino si}{sino}{fin}
+\SetKwFor{ForEach}{para cada}{hacer}{fin}
+\SetKw{Return}{retornar}
+
+\begin{document}
+
+\begin{center}
+{\large\bfseries Estudio e implementación de algoritmos de minería de datos (Prueba 2)}\\[2pt]
+{\Large\bfseries Árboles de decisión para clasificación}\\[3pt]
+\textbf{Curso:} \curso\quad$\cdot$\quad \textbf{Técnica:} Clasificación\quad$\cdot$\quad \textbf{Algoritmo asignado:} Árboles de decisión\\
+\textbf{Integrantes:} Rayen Ancamilla y Esteban Cancino\quad$\cdot$\quad \textbf{Repositorio:} \url{\repourl}
+\end{center}
+\vspace{-4pt}
+
+\section{Resumen}
+Se estudió e implementó desde cero, en Python y sin bibliotecas de aprendizaje automático, un clasificador por árbol de decisión basado en el algoritmo de Hunt descrito por Tan et al.\ (2019). La implementación construye el árbol de forma recursiva y voraz, elige en cada nodo la condición de prueba que maximiza la ganancia (disminución de impureza) según el índice de Gini, la entropía o el error de clasificación, admite atributos continuos y nominales, y controla el sobreajuste mediante pre-poda (profundidad máxima, tamaño mínimo de nodo y ganancia mínima). Su corrección se verificó reproduciendo los cálculos de Gini del ejemplo de préstamos del libro. Luego se aplicó al conjunto \emph{Breast Cancer Wisconsin (Diagnostic)} (569 registros, 30 atributos continuos) para clasificar tumores como malignos (M) o benignos (B). Con una partición estratificada 60/20/20, el conjunto de validación seleccionó el criterio de entropía con profundidad máxima 4. El modelo final (12 hojas) obtuvo en el conjunto de prueba una exactitud de 92,2\,\%, precisión de 94,7\,\% y \emph{recall} de 83,7\,\% para la clase maligna. El atributo \texttt{worst\_concave\_points} concentra el 62,6\,\% de la disminución total de impureza.
+
+\section{Descripción del algoritmo}
+Un \textbf{árbol de decisión} es un modelo de clasificación que representa la función objetivo $f: \mathbf{x}\mapsto y$ como una estructura jerárquica: el \emph{nodo raíz} y los \emph{nodos internos} contienen \emph{condiciones de prueba} sobre los atributos, y cada \emph{nodo hoja} asigna una etiqueta de clase. Un registro se clasifica recorriendo el árbol desde la raíz y siguiendo la rama que satisface cada condición hasta llegar a una hoja. Su \textbf{propósito} es aprender, a partir de un conjunto de entrenamiento etiquetado, reglas que generalicen a registros no vistos. Aborda problemas de \textbf{clasificación} binaria y multiclase con atributos nominales, ordinales o continuos (diagnóstico médico, riesgo crediticio, detección de fraude, segmentación de clientes).
+
+\textbf{Ventajas:} modelo interpretable (cada camino raíz–hoja es una regla \emph{si–entonces}); no paramétrico, sin supuestos sobre la distribución de los datos; clasificación muy rápida ($O(\text{profundidad})$ por registro); maneja atributos mixtos sin normalización; es robusto a atributos irrelevantes y redundantes, pues realiza selección de atributos implícita.
+\textbf{Limitaciones:} la estrategia voraz no garantiza el árbol óptimo (encontrarlo es NP-difícil); tiende al \emph{sobreajuste} si no se poda; es inestable (pequeños cambios en los datos pueden alterar el árbol); las fronteras de decisión son rectilíneas (paralelas a los ejes), por lo que aproxima mal relaciones oblicuas; la fragmentación de datos deja pocos registros en nodos profundos; la ganancia favorece atributos con muchos valores distintos.
+
+\section{Funcionamiento del algoritmo}
+\textbf{Datos de entrada:} matriz de registros $X$ ($n\times d$) con atributos continuos y/o nominales, vector de etiquetas $y$ e hiperparámetros: \texttt{criterio} $\in\{$gini, entropia, error$\}$, \texttt{profundidad\_max}, \texttt{min\_muestras\_division} y \texttt{min\_disminucion\_impureza}. \textbf{Salida:} el árbol entrenado, que permite predecir la clase de nuevos registros, exportar las reglas y calcular la importancia de cada atributo.
+
+\textbf{Medidas de impureza.} Sea $p_i(t)$ la fracción de registros de la clase $i$ en el nodo $t$ y $c$ el número de clases:
+\[
+\text{Gini}(t)=1-\sum_{i=1}^{c}p_i(t)^2,\qquad
+\text{Entropía}(t)=-\sum_{i=1}^{c}p_i(t)\log_2 p_i(t),\qquad
+\text{Error}(t)=1-\max_i p_i(t).
+\]
+\textbf{Ganancia.} Para una condición que divide el nodo padre $P$ (con $N$ registros) en hijos $v_j$ con $N(v_j)$ registros: $\Delta = I(P)-\sum_j \frac{N(v_j)}{N}\,I(v_j)$. Con la entropía, $\Delta$ es la \emph{ganancia de información}. Se elige la condición con mayor $\Delta$.
+
+\textbf{Condiciones de prueba.} Para un atributo \emph{continuo} $A$ se ordenan sus valores y se evalúan como umbrales $v$ los puntos medios entre valores consecutivos distintos, con la división binaria $A\le v$ / $A>v$. Los conteos por clase se actualizan con sumas acumuladas, por lo que cada atributo cuesta $O(n\log n)$. Para un atributo \emph{nominal} se evalúan las divisiones binarias $A=v$ / $A\neq v$.
+
+\begin{minipage}[t]{0.56\textwidth}
+\vspace{0pt}
+\begin{algorithm}[H]
+\caption{Hunt (\texttt{entrenar} / \texttt{\_crecer})}
+\Fn{\Crecer{$D$, prof}}{
+  $t \leftarrow$ nuevo nodo; $t.\text{clase}\leftarrow$ clase mayoritaria de $D$\;
+  \If{$I(D)=0$ \textbf{o} $|D|<$ min\_muestras \textbf{o} prof $\ge$ prof\_max}{
+    \Return $t$ \tcp*{hoja}
+  }
+  $(A, v, \Delta)\leftarrow$ \MejorDiv{$D$}\;
+  \If{$\Delta \le$ min\_disminución}{\Return $t$ \tcp*{hoja}}
+  $t.\text{condición}\leftarrow (A, v)$\;
+  $D_{s}\leftarrow\{r\in D: r \text{ cumple } (A,v)\}$;\ $D_{n}\leftarrow D\setminus D_{s}$\;
+  $t.\text{izq}\leftarrow$ \Crecer{$D_{s}$, prof$+1$}\;
+  $t.\text{der}\leftarrow$ \Crecer{$D_{n}$, prof$+1$}\;
+  \Return $t$\;
+}
+\Fn{\MejorDiv{$D$}}{
+  \ForEach{atributo $A$}{
+    \ForEach{condición candidata $(A,v)$}{
+      $\Delta \leftarrow I(D)-\sum_{j}\frac{|D_j|}{|D|}I(D_j)$\;
+    }
+  }
+  \Return la condición con mayor $\Delta$\;
+}
+\end{algorithm}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.41\textwidth}
+\vspace{0pt}
+\small
+\textbf{Paso a paso:}
+\begin{enumerate}
+\item Se crea el nodo con todos los registros $D$ y se etiqueta con la clase mayoritaria.
+\item Si el nodo es puro o se cumple un criterio de pre-poda, queda como hoja.
+\item Si no, se evalúan todas las condiciones candidatas y se elige la de mayor ganancia.
+\item Se particiona $D$ y se repite recursivamente en cada hijo.
+\item Para clasificar, cada registro recorre el árbol hasta una hoja.
+\end{enumerate}
+\vspace{4pt}
+\centering
+\begin{tikzpicture}[font=\scriptsize, node distance=3mm and 2mm,
+  b/.style={draw, rounded corners=2pt, align=center, fill=blue!6, minimum height=5mm, text width=3.7cm},
+  a/.style={-{Stealth[length=1.6mm]}}]
+\node[b] (d) {Datos (CSV)};
+\node[b, below=of d] (p) {Partición estratificada\\ 60 / 20 / 20};
+\node[b, below=of p] (s) {Selección de criterio y\\ profundidad con validación};
+\node[b, below=of s] (f) {Modelo final\\ (entrenamiento + validación)};
+\node[b, below=of f] (e) {Evaluación en prueba,\\ reglas e importancia};
+\draw[a] (d)--(p); \draw[a] (p)--(s); \draw[a] (s)--(f); \draw[a] (f)--(e);
+\end{tikzpicture}
+\captionof{figure}{Flujo del experimento (\texttt{main.py}).}
+\end{minipage}
+
+\textbf{Importancia de atributos.} Para cada atributo se suma, en los nodos donde se usa, $\frac{N(t)}{N}\Delta(t)$, y el resultado se normaliza para que la suma sea 1. \textbf{Verificación:} \texttt{ejemplo\_libro.py} reproduce el ejemplo de préstamos de Tan et al.\ (10 registros): el Gini de la raíz es 0,420 y el mejor umbral de \texttt{ingreso\_anual} es $v=97{,}5$, con Gini 0,300, igual que en el libro.
+
+\section{Aplicación práctica}
+\textbf{Conjunto de datos.} \emph{Breast Cancer Wisconsin (Diagnostic)} (Wolberg et al., 1995; repositorio UCI), archivo \texttt{data/breast\_cancer\_wisconsin.csv}: 569 registros (357 B, 212 M), sin valores faltantes. Sus 30 atributos continuos describen los núcleos celulares en imágenes de punción aspirativa: para 10 características (radio, textura, perímetro, área, suavidad, compacidad, concavidad, puntos cóncavos, simetría y dimensión fractal) se registran la media (\texttt{mean\_}), el error estándar (\texttt{\_error}) y el peor valor (\texttt{worst\_}). La clase es \texttt{diagnostico} $\in\{$M, B$\}$, y M se trata como clase positiva.
+
+\textbf{Protocolo} (semilla 42). La partición estratificada separa 341 registros de entrenamiento, 113 de validación y 115 de prueba. Para cada criterio y cada \texttt{profundidad\_max} de 1 a 10 se entrenó un árbol y se midió su error de validación. Se eligió el menor error y, en caso de empate, el árbol más simple. Después se reentrenó con entrenamiento + validación (454 registros) y se evaluó una sola vez en prueba.
+
+\begin{figure}[h]
+\centering
+\begin{minipage}[c]{0.40\textwidth}
+\centering
+\includegraphics[width=\linewidth]{../resultados/curva_profundidad.png}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.57\textwidth}
+\centering\small
+\begin{tabular}{lccc}
+\toprule
+Prof.\ máx. & Gini & Entropía & Error \\
+\midrule
+2 & 0,106 & 0,115 & 0,080 \\
+3 & 0,088 & 0,080 & 0,097 \\
+4 & 0,080 & \textbf{0,071} & 0,097 \\
+5 & 0,071 & 0,080 & 0,097 \\
+$\ge 6$ & 0,071 & 0,080 & 0,115 \\
+\bottomrule
+\end{tabular}\\[3pt]
+\begin{tabular}{lcc}
+\toprule
+\multicolumn{3}{l}{\emph{Matriz de confusión (prueba)}}\\
+Real \textbackslash\ Predicho & M & B \\
+\midrule
+M (43) & 36 & 7 \\
+B (72) & 2 & 70 \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\caption{Izquierda: error de entrenamiento y de validación según la profundidad (entropía). Derecha arriba: error de validación por criterio de impureza. Derecha abajo: matriz de confusión del modelo final.}
+\end{figure}
+
+\textbf{Resultados.} El error de validación más bajo (7,1\,\%) se alcanzó con entropía y profundidad 4; Gini logra el mismo error, pero con profundidad 5. La curva muestra el comportamiento descrito por Tan et al.: el error de entrenamiento baja hasta 0 a partir de la profundidad 7, mientras que el de validación deja de mejorar desde la profundidad 4. Un árbol más profundo memoriza ruido (\emph{sobreajuste}), y uno de profundidad 1–2 es demasiado simple (\emph{subajuste}). El modelo final tiene profundidad 4, 12 hojas y un error de entrenamiento de 1,3\,\%. En prueba obtuvo exactitud 0,922 (106/115), precisión 0,947, \emph{recall} 0,837 y $F_1$ 0,889 para la clase M.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{../resultados/arbol.png}
+\caption{Árbol final (entropía, profundidad máxima 4). Cada nodo muestra su condición de prueba y los conteos B/M de entrenamiento. La rama \emph{sí} corresponde a cumplir la condición.}
+\end{figure}
+
+\textbf{Interpretación.} La raíz divide según \texttt{worst\_concave\_points} $\le 0{,}145$, el atributo con mayor ganancia de información y el 62,6\,\% de la importancia total. Le siguen \texttt{worst\_perimeter} (13,1\,\%), \texttt{worst\_texture} (7,9\,\%) y \texttt{worst\_radius} (6,3\,\%). Las reglas resultan clínicamente coherentes: \emph{si} los puntos cóncavos son altos \emph{y} \texttt{worst\_radius} $>16{,}3$, \emph{entonces} el tumor es maligno (129 de 129 registros). De los 245 registros con puntos cóncavos y perímetro bajos, 242 son benignos. Es decir, los núcleos grandes e irregulares indican malignidad. Algunas divisiones producen dos hojas de la misma clase (p.\,ej.\ \texttt{worst\_texture} $\le 33{,}3$). Esto ocurre porque el algoritmo maximiza la reducción de impureza aunque no cambie la clase predicha. Los 7 falsos negativos son el error más costoso en este dominio. Una mejora posible es ajustar los costos de clasificación o usar post-poda. Todos los resultados se reproducen con \texttt{python main.py}, y las reglas completas quedan en \texttt{resultados/reglas.txt}.
+
+\renewcommand{\section}[2]{\vspace{4pt}{\normalsize\bfseries\color{MidnightBlue}5.\ #2}\par\vspace{1pt}}
+\begin{thebibliography}{9}\small
+\setlength{\itemsep}{0pt}
+\bibitem{tan} Tan, P.-N., Steinbach, M., Karpatne, A. y Kumar, V. (2019). \emph{Introduction to Data Mining} (2.ª ed., cap.~3: Classification: Basic Concepts and Techniques). Pearson.
+\bibitem{quinlan} Quinlan, J. R. (1986). Induction of decision trees. \emph{Machine Learning}, 1(1), 81--106.
+\bibitem{cart} Breiman, L., Friedman, J., Olshen, R. y Stone, C. (1984). \emph{Classification and Regression Trees}. Wadsworth.
+\bibitem{uci} Wolberg, W., Mangasarian, O., Street, N. y Street, W. (1995). \emph{Breast Cancer Wisconsin (Diagnostic)} [conjunto de datos]. UCI Machine Learning Repository. \url{https://doi.org/10.24432/C5DW2B}
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+reporte/*.aux
+reporte/*.log
+reporte/*.out
+.venv/

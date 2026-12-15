@@ -1,0 +1,36 @@
+{
+  "semilla": 42,
+  "tamanos": {
+    "entrenamiento": 341,
+    "validacion": 113,
+    "prueba": 115
+  },
+  "criterio": "entropia",
+  "profundidad_max": 4,
+  "profundidad_real": 4,
+  "hojas": 12,
+  "error_entrenamiento": 0.0132,
+  "prueba": {
+    "exactitud": 0.9217,
+    "error": 0.0783,
+    "precision": 0.9474,
+    "recall": 0.8372,
+    "f1": 0.8889
+  },
+  "matriz_confusion": {
+    "orden": [
+      "M",
+      "B"
+    ],
+    "valores": [
+      [
+        36,
+        7
+      ],
+      [
+        2,
+        70
+      ]
+    ]
+  }
+}

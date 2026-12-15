@@ -1,0 +1,90 @@
+Registros: 569   Atributos: 30   Clases: {'B': np.int64(357), 'M': np.int64(212)}
+Entrenamiento: 341   Validación: 113   Prueba: 115
+
+Error de validación por profundidad (filas) y criterio (columnas):
+criterio           gini  entropia   error
+profundidad_max                          
+1                0.1150    0.1150  0.1062
+2                0.1062    0.1150  0.0796
+3                0.0885    0.0796  0.0973
+4                0.0796    0.0708  0.0973
+5                0.0708    0.0796  0.0973
+6                0.0708    0.0796  0.1150
+7                0.0708    0.0796  0.1150
+8                0.0708    0.0796  0.1150
+9                0.0708    0.0796  0.1150
+10               0.0708    0.0796  0.1150
+
+Hiperparámetros elegidos: criterio=entropia, profundidad_max=4
+
+Árbol final: profundidad=4, hojas=12
+si worst_concave_points <= 0.1454:  [n=454, entropia=0.952, conteos={'B': 285, 'M': 169}]
+    si worst_perimeter <= 102.1:  [n=305, entropia=0.442, conteos={'B': 277, 'M': 28}]
+        si area_error <= 48.98:  [n=245, entropia=0.095, conteos={'B': 242, 'M': 3}]
+            si worst_texture <= 33.35:  [n=241, entropia=0.039, conteos={'B': 240, 'M': 1}]
+                -> clase = B  [n=223, entropia=0.000, conteos={'B': 223, 'M': 0}]
+            si no:
+                -> clase = B  [n=18, entropia=0.310, conteos={'B': 17, 'M': 1}]
+        si no:
+            si mean_smoothness <= 0.09072:  [n=4, entropia=1.000, conteos={'B': 2, 'M': 2}]
+                -> clase = B  [n=2, entropia=0.000, conteos={'B': 2, 'M': 0}]
+            si no:
+                -> clase = M  [n=2, entropia=0.000, conteos={'B': 0, 'M': 2}]
+    si no:
+        si worst_texture <= 29.18:  [n=60, entropia=0.980, conteos={'B': 35, 'M': 25}]
+            si area_error <= 52.5:  [n=41, entropia=0.759, conteos={'B': 32, 'M': 9}]
+                -> clase = B  [n=36, entropia=0.503, conteos={'B': 32, 'M': 4}]
+            si no:
+                -> clase = M  [n=5, entropia=0.000, conteos={'B': 0, 'M': 5}]
+        si no:
+            si worst_smoothness <= 0.1081:  [n=19, entropia=0.629, conteos={'B': 3, 'M': 16}]
+                -> clase = B  [n=2, entropia=0.000, conteos={'B': 2, 'M': 0}]
+            si no:
+                -> clase = M  [n=17, entropia=0.323, conteos={'B': 1, 'M': 16}]
+si no:
+    si worst_radius <= 16.28:  [n=149, entropia=0.302, conteos={'B': 8, 'M': 141}]
+        si worst_texture <= 26.9:  [n=20, entropia=0.971, conteos={'B': 8, 'M': 12}]
+            si mean_texture <= 20.02:  [n=10, entropia=0.722, conteos={'B': 8, 'M': 2}]
+                -> clase = B  [n=8, entropia=0.000, conteos={'B': 8, 'M': 0}]
+            si no:
+                -> clase = M  [n=2, entropia=0.000, conteos={'B': 0, 'M': 2}]
+        si no:
+            -> clase = M  [n=10, entropia=0.000, conteos={'B': 0, 'M': 10}]
+    si no:
+        -> clase = M  [n=129, entropia=0.000, conteos={'B': 0, 'M': 129}]
+
+Reglas de clasificación:
+  SI worst_concave_points <= 0.1454 Y worst_perimeter <= 102.1 Y area_error <= 48.98 Y worst_texture <= 33.35 ENTONCES B   (n=223)
+  SI worst_concave_points <= 0.1454 Y worst_perimeter <= 102.1 Y area_error <= 48.98 Y worst_texture > 33.35 ENTONCES B   (n=18)
+  SI worst_concave_points <= 0.1454 Y worst_perimeter <= 102.1 Y area_error > 48.98 Y mean_smoothness <= 0.09072 ENTONCES B   (n=2)
+  SI worst_concave_points <= 0.1454 Y worst_perimeter <= 102.1 Y area_error > 48.98 Y mean_smoothness > 0.09072 ENTONCES M   (n=2)
+  SI worst_concave_points <= 0.1454 Y worst_perimeter > 102.1 Y worst_texture <= 29.18 Y area_error <= 52.5 ENTONCES B   (n=36)
+  SI worst_concave_points <= 0.1454 Y worst_perimeter > 102.1 Y worst_texture <= 29.18 Y area_error > 52.5 ENTONCES M   (n=5)
+  SI worst_concave_points <= 0.1454 Y worst_perimeter > 102.1 Y worst_texture > 29.18 Y worst_smoothness <= 0.1081 ENTONCES B   (n=2)
+  SI worst_concave_points <= 0.1454 Y worst_perimeter > 102.1 Y worst_texture > 29.18 Y worst_smoothness > 0.1081 ENTONCES M   (n=17)
+  SI worst_concave_points > 0.1454 Y worst_radius <= 16.28 Y worst_texture <= 26.9 Y mean_texture <= 20.02 ENTONCES B   (n=8)
+  SI worst_concave_points > 0.1454 Y worst_radius <= 16.28 Y worst_texture <= 26.9 Y mean_texture > 20.02 ENTONCES M   (n=2)
+  SI worst_concave_points > 0.1454 Y worst_radius <= 16.28 Y worst_texture > 26.9 ENTONCES M   (n=10)
+  SI worst_concave_points > 0.1454 Y worst_radius > 16.28 ENTONCES M   (n=129)
+
+Error de entrenamiento (ent+val): 0.0132
+Conjunto de prueba:
+  exactitud  0.9217
+  precision  0.9474
+  recall     0.8372
+  f1         0.8889
+Matriz de confusión (filas=real, columnas=predicho, orden M, B):
+[[36  7]
+ [ 2 70]]
+
+Importancia de atributos (disminución de impureza ponderada):
+worst_concave_points    0.6261
+worst_perimeter         0.1310
+worst_texture           0.0786
+worst_radius            0.0634
+area_error              0.0571
+mean_texture            0.0179
+worst_smoothness        0.0160
+mean_smoothness         0.0099
+
+Resultados guardados en /home/claude/arbol-decision/resultados/
