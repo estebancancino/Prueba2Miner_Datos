@@ -4,7 +4,7 @@
 **Técnica:** Clasificación · **Algoritmo:** Árboles de decisión (Decision Trees)
 **Integrantes:** Rayen Ancamilla y Esteban Cancino
 
-**Video demostrativo (≤ 3 min):** _[agregar enlace]_
+**Video demostrativo (≤ 3 min):** _https://youtu.be/se052bw40F8_
 **Reporte:** [`reporte/reporte.pdf`](reporte/reporte.pdf)
 
 ---
